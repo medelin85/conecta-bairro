@@ -29,7 +29,10 @@ def create_app(config=None):
         db().executescript('''CREATE TABLE IF NOT EXISTS usuarios(id INTEGER PRIMARY KEY, nome TEXT UNIQUE NOT NULL, senha TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS moradores(id INTEGER PRIMARY KEY, nome TEXT NOT NULL, telefone TEXT, endereco TEXT, data_cadastro TEXT DEFAULT CURRENT_DATE);
         CREATE TABLE IF NOT EXISTS solicitacoes(id INTEGER PRIMARY KEY, id_morador INTEGER NOT NULL REFERENCES moradores(id), categoria TEXT NOT NULL, descricao TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN ('Pendente','Em andamento','Concluída')), data_registro TEXT DEFAULT CURRENT_DATE);
-        CREATE TABLE IF NOT EXISTS comunicados(id INTEGER PRIMARY KEY, titulo TEXT NOT NULL, conteudo TEXT NOT NULL, data_publicacao TEXT DEFAULT CURRENT_DATE);''')
+        CREATE TABLE IF NOT EXISTS comunicados(id INTEGER PRIMARY KEY, titulo TEXT NOT NULL, conteudo TEXT NOT NULL, data_publicacao TEXT DEFAULT CURRENT_DATE);
+        CREATE INDEX IF NOT EXISTS idx_solicitacoes_status ON solicitacoes(status);
+        CREATE INDEX IF NOT EXISTS idx_solicitacoes_categoria ON solicitacoes(categoria);
+        CREATE INDEX IF NOT EXISTS idx_solicitacoes_morador ON solicitacoes(id_morador);''')
         password = app.config.get('ADMIN_PASSWORD') or os.environ.get('ADMIN_PASSWORD')
         if password and len(password) >= 8:
             db().execute('INSERT OR IGNORE INTO usuarios(nome,senha) VALUES (?,?)', ('admin',generate_password_hash(password,method='scrypt')))
