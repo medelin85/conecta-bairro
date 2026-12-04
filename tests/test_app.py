@@ -27,3 +27,13 @@ class Tests(unittest.TestCase):
         self.assertIn(b'Status atualizado',response.data)
         self.post('/sair')
         self.assertEqual(self.client.get('/demandas').status_code,302)
+    def test_filtro_status(self):
+        self.client.get('/login')
+        self.post('/login',nome='admin',senha='teste-local-123')
+        self.post('/moradores',nome='Morador fictício')
+        self.post('/nova',morador='1',categoria='Outros',descricao='Demanda A')
+        self.post('/nova',morador='1',categoria='Outros',descricao='Demanda B')
+        self.post('/demandas/1/status',status='Em andamento')
+        response=self.client.get('/demandas',query_string={'status':'Em andamento'})
+        self.assertIn(b'Demanda A',response.data)
+        self.assertNotIn(b'Demanda B',response.data)
