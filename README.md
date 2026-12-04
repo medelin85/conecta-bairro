@@ -9,3 +9,6 @@ Python 3.12: `python -m pip install -r requirements.txt`. Defina `ADMIN_PASSWORD
 
 ## Escopo
 Cadastro de moradores, registro e consulta de demandas, alteração de status. Comunicados são evolução desejável. Validação externa, desempenho e revisão independente ainda devem ser realizadas.
+
+## Demonstração pública no Render
+Build: `pip install -r requirements.txt`; start: `gunicorn 'app:create_app()' --bind 0.0.0.0:$PORT --workers 1`. Configure `HTTPS=1`, `DEMO_MODE=1` e um banco exclusivo em `DATABASE_PATH`. O botão de demonstração oferece consulta e alto contraste, sem autorização para alterar registros. A versão gratuita usa armazenamento temporário; não deve receber dados reais. O endpoint `/health` permite verificar a disponibilidade. Para implantação com dados reais, desative DEMO_MODE, configure autenticação e armazenamento persistente e valide os controles restantes.

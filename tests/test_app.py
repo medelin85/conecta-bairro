@@ -46,3 +46,10 @@ class Tests(unittest.TestCase):
         self.assertIn(b'class="alto-contraste"',self.client.get('/nova').data)
         response=self.post('/contraste',destino='nova')
         self.assertIn(b'aria-pressed="false"',response.data)
+    def test_demo_consulta(self):
+        self.app.config['DEMO_MODE']=True
+        self.assertEqual(self.client.get('/health').status_code,200)
+        self.client.get('/login')
+        self.post('/demo')
+        self.assertEqual(self.client.get('/demandas').status_code,200)
+        self.assertEqual(self.post('/moradores',nome='Teste').status_code,403)

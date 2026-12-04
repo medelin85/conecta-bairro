@@ -13,7 +13,7 @@ def valid_request(morador, categoria, descricao):
 
 def create_app(config=None):
     app = Flask(__name__)
-    app.config.update(SECRET_KEY=os.environ.get('SECRET_KEY') or secrets.token_hex(32), DATABASE=os.environ.get('DATABASE_PATH', str(Path(app.instance_path) / 'bairro.db')), SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE='Lax', SESSION_COOKIE_SECURE=os.environ.get('HTTPS') == '1')
+    app.config.update(SECRET_KEY=os.environ.get('SECRET_KEY') or secrets.token_hex(32), DATABASE=os.environ.get('DATABASE_PATH', str(Path(app.instance_path) / 'bairro.db')), SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE='Lax', SESSION_COOKIE_SECURE=os.environ.get('HTTPS') == '1', DEMO_MODE=os.environ.get('DEMO_MODE') == '1', MAX_CONTENT_LENGTH=16384)
     if config: app.config.update(config)
     def db():
         if 'db' not in g:
@@ -37,11 +37,25 @@ def create_app(config=None):
         if password and len(password) >= 8:
             db().execute('INSERT OR IGNORE INTO usuarios(nome,senha) VALUES (?,?)', ('admin',generate_password_hash(password,method='scrypt')))
             db().commit()
+        if app.config['DEMO_MODE'] and not db().execute('SELECT id FROM moradores LIMIT 1').fetchone():
+            db().execute('INSERT INTO moradores(nome) VALUES (?)',('Morador fictício',))
+            ident=db().execute('SELECT id FROM moradores LIMIT 1').fetchone()[0]
+            db().execute('INSERT INTO solicitacoes(id_morador,categoria,descricao,status) VALUES (?,?,?,?)',(ident,'Iluminação pública','Lâmpada apagada na rua fictícia.','Pendente'))
+            db().commit()
     @app.before_request
     def protect():
         if 'csrf' not in session: session['csrf'] = secrets.token_hex(32)
         if request.method == 'POST' and not secrets.compare_digest(session['csrf'], request.form.get('csrf','')): abort(400)
-        if request.endpoint not in ('login','static') and not session.get('user'): return redirect(url_for('login'))
+        if request.endpoint not in ('login','static','health','demo') and not session.get('user'): return redirect(url_for('login'))
+        if session.get('user') == 'demo' and (not app.config['DEMO_MODE'] or (request.method == 'POST' and request.endpoint not in ('contraste','logout'))): abort(403)
+    @app.get('/health')
+    def health():
+        db().execute('SELECT 1').fetchone()
+        return 'OK', 200
+    @app.post('/demo')
+    def demo():
+        if not app.config['DEMO_MODE']: abort(404)
+        session.clear(); session['user']='demo'; return redirect(url_for('painel'))
     @app.after_request
     def headers(response):
         response.headers['Content-Security-Policy'] = "default-src 'self'; style-src 'self'; form-action 'self'; frame-ancestors 'none'"
