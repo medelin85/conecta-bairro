@@ -58,6 +58,11 @@ def create_app(config=None):
     @app.post('/sair')
     def logout():
         session.clear(); return redirect(url_for('login'))
+    @app.post('/contraste')
+    def contraste():
+        session['alto_contraste'] = not session.get('alto_contraste', False)
+        dest = request.form.get('destino', 'painel')
+        return redirect(url_for(dest if dest in ('painel','moradores','nova','demandas') else 'painel'))
     @app.get('/')
     def painel():
         counts = {s:db().execute('SELECT count(*) FROM solicitacoes WHERE status=?',(s,)).fetchone()[0] for s in STATUSES}

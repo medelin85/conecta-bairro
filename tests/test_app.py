@@ -37,3 +37,12 @@ class Tests(unittest.TestCase):
         response=self.client.get('/demandas',query_string={'status':'Em andamento'})
         self.assertIn(b'Demanda A',response.data)
         self.assertNotIn(b'Demanda B',response.data)
+    def test_alto_contraste(self):
+        self.client.get('/login')
+        self.post('/login',nome='admin',senha='teste-local-123')
+        response=self.post('/contraste',destino='painel')
+        self.assertIn(b'class="alto-contraste"',response.data)
+        self.assertIn(b'aria-pressed="true"',response.data)
+        self.assertIn(b'class="alto-contraste"',self.client.get('/nova').data)
+        response=self.post('/contraste',destino='nova')
+        self.assertIn(b'aria-pressed="false"',response.data)
